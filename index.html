@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kreislauf-Check · Klausur-Kompass</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --rot:#9E0C16;--blau:#133358;--hell:#f5f5f5;--weiss:#fff;--grau:#6b7280;
+    --gelb:#E6A700;--gruen:#2E7D32;--rand:#e3e3e3;
+    --font:'Century Gothic','Questrial','Futura','Trebuchet MS',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--hell);color:#222;font-family:var(--font);padding:22px 14px}
+  .wrap{max-width:640px;margin:0 auto}
+  h1{font-size:25px;font-weight:800;color:var(--blau);margin:0}
+  .kopf{display:flex;align-items:center;gap:11px;margin-bottom:2px}
+  .balken{width:8px;height:32px;background:var(--rot);border-radius:4px}
+  .sub{color:var(--grau);font-size:13.5px;margin:0 0 20px 19px}
+  .card{background:var(--weiss);border-radius:16px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,.06);margin-bottom:16px}
+  p{line-height:1.55}
+  .btn{font-family:var(--font);font-size:15px;font-weight:600;padding:14px 20px;border-radius:10px;cursor:pointer;
+    border:2px solid var(--blau);background:var(--blau);color:#fff;margin:6px 8px 6px 0}
+  .btn.rot{background:var(--rot);border-color:var(--rot)}
+  .btn.ghost{background:transparent;color:var(--blau)}
+  .btn:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+  .box{background:var(--hell);border-left:4px solid var(--rot);border-radius:8px;padding:13px 15px;margin:16px 0;font-size:14.5px;line-height:1.55;color:#333}
+  .frage{font-size:16px;font-weight:700;color:var(--blau);margin:0 0 8px}
+  .rangewrap{margin-bottom:24px}
+  input[type=range]{width:100%;accent-color:var(--rot);height:28px}
+  .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--grau);margin-top:2px}
+  .val{color:var(--rot);font-size:15px;font-weight:800}
+  .pill{background:var(--blau);color:#fff;border-radius:20px;padding:4px 14px;font-size:13px;font-weight:700}
+  .diag{background:var(--blau);color:#fff;border-radius:16px;padding:22px}
+  .diag .eyebrow{font-size:12px;letter-spacing:1.4px;opacity:.8;margin:0 0 6px}
+  .diag h2{font-size:24px;margin:0 0 8px}
+  .glied{background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 1px 6px rgba(0,0,0,.04);margin-bottom:9px}
+  .glied .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .glied .nm{font-weight:700;color:var(--blau);font-size:15px;min-width:0}
+  .glied .sc{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+  .warn{margin:8px 0 0;font-size:13px;color:var(--rot)}
+  .label{font-size:11.5px;letter-spacing:1px;font-weight:700;margin:0 0 6px}
+  .codebig{font-size:40px;font-weight:800;color:var(--blau);letter-spacing:6px;font-variant-numeric:tabular-nums}
+  .qrwrap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+  #qrbox{background:#fff;padding:14px;border:1px solid var(--rand);border-radius:12px;line-height:0}
+  #qrbox img,#qrbox canvas{display:block}
+  .status{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;border-radius:20px;padding:5px 13px}
+  .status.ok{background:#e7f3e9;color:var(--gruen)}
+  .status.wait{background:#fdf3e0;color:var(--gelb)}
+  .status.err{background:#fbeef0;color:var(--rot)}
+  .dot{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+  .phone{width:340px;max-width:100%;margin:0 auto}
+  ul{margin:0 0 14px;padding-left:20px}
+  li{font-size:14px;line-height:1.5;color:#333;margin-bottom:4px}
+  .foot{text-align:center;color:#b0b0b0;font-size:12px;margin-top:26px}
+  .sheet{background:#fff;border-radius:14px;padding:26px;box-shadow:0 2px 14px rgba(0,0,0,.06);margin-bottom:16px}
+  .sheet .eyebrow{color:var(--rot);font-size:12px;font-weight:700;letter-spacing:2px;margin:0 0 4px}
+  .sheet h2.title{color:var(--blau);font-size:24px;margin:0 0 4px}
+  .sheet h3{color:var(--blau);font-size:18px;margin:22px 0 8px;padding-top:12px;border-top:2px solid var(--hell)}
+  .sheet h4{color:var(--rot);font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 5px}
+  .sheet .lead{color:var(--grau);font-size:14.5px;margin:0 0 8px}
+  .leitsatz{background:var(--hell);border-left:4px solid var(--rot);padding:13px 16px;margin:14px 0;font-size:16px;font-weight:600;font-style:italic;color:var(--blau)}
+  .leitsatz small{display:block;font-style:normal;font-weight:400;color:var(--grau);font-size:12px;margin-top:5px}
+  .sheet ol,.sheet ul{padding-left:22px;margin:6px 0}
+  .sheet li{font-size:14.5px;margin-bottom:5px}
+  .mcard{background:var(--hell);border-radius:10px;padding:14px 18px;margin:11px 0}
+  .mcard .k{color:var(--rot);font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:0 0 3px}
+  .mcard .t{color:var(--blau);font-weight:700;font-size:16px;margin:0 0 6px}
+  .handlung{background:var(--blau);color:#fff;border-radius:10px;padding:13px 16px;margin:14px 0;font-size:14.5px}
+  .tblwrap{overflow-x:auto}
+  table.abl{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  table.abl th{background:var(--blau);color:#fff;text-align:left;padding:7px 9px}
+  table.abl td{border:1px solid #dcdcdc;padding:7px 9px;vertical-align:top}
+  table.abl td.time{color:var(--rot);font-weight:700;white-space:nowrap}
+  table.abl td.ph{font-weight:700;color:var(--blau)}
+  .srcfoot{color:var(--grau);font-size:11.5px;margin-top:18px;border-top:1px solid var(--rand);padding-top:9px}
+  .nav{margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kopf"><div class="balken"></div><h1>Kreislauf-Check</h1></div>
+  <p class="sub">Klausur-Kompass · Wo bleibt bei euch die Energie stehen?</p>
+  <div id="app"></div>
+  <p class="foot">IMPULSGEBER Politikberatung · Klausur-Kompass</p>
+</div>
+
+<script>
+// ═══ Supabase-Zugang (publishable key – darf öffentlich im Code stehen) ═══
+var SUPA_URL="https://hovnbbialxnitfmuddxg.supabase.co";
+var SUPA_KEY="sb_publishable_fr1vIHk4ufUQv2zRtBBFpA_dX-W9uBN";
+var sb=null;
+try{ if(window.supabase&&window.supabase.createClient){ sb=window.supabase.createClient(SUPA_URL,SUPA_KEY); } }catch(e){ sb=null; }
+
+var BASE=location.origin+location.pathname;
+
+var ROT_UNTER=5.0,GRUEN_AB=7.0,WARNLINIE=5.0,STREUUNG_SD=2.5;
+var BAND_FARBE={rot:'#9E0C16',gelb:'#E6A700',gruen:'#2E7D32'};
+
+var DIM=[
+ {key:'klarheit',feld:'klarheit',kurz:'Klarheit',lang:'Klarheit · Richtung',icon:'🧭',frage:'Wenn uns jemand fragt, wofür wir stehen, sagen wir alle dasselbe.',links:'Da sind wir noch uneins',rechts:'Wir sagen dasselbe',bruch:'Es fehlt die gemeinsame Antwort auf das Wofür. Ihr seid aktiv – aber ohne geteilte Richtung.',impuls:'Jede:r schreibt für sich den einen Satz auf, für den unsere Fraktion steht. Dann vergleichen – die Streuung ist schon die Diagnose.'},
+ {key:'ziele',feld:'ziele',kurz:'Ziele',lang:'Ziele',icon:'🎯',frage:'Wir wissen genau, was wir bis nächstes Jahr erreicht haben wollen.',links:'Noch eher vage',rechts:'Ganz genau',bruch:'Die Richtung ist da, aber sie ist nicht in konkrete, überprüfbare Ziele übersetzt. Es fehlt das, worum man sich organisieren könnte.',impuls:'Nennt drei Ziele, die wir bis nächstes Jahr erreicht haben wollen – konkret genug, dass man sie abhaken kann.'},
+ {key:'struktur',feld:'struktur',kurz:'Struktur',lang:'Struktur · Organisation',icon:'🧩',frage:'Was wir uns vornehmen, wird bei uns auch umgesetzt.',links:'Vieles bleibt noch liegen',rechts:'Läuft zuverlässig',bruch:'Der Wille ist da, aber Dinge fallen durch. Alles hängt an ein, zwei Personen.',impuls:'Was ist die eine Aufgabe, die immer liegen bleibt – und wer übernimmt sie ab heute verbindlich?'},
+ {key:'erfolge',feld:'erfolge',kurz:'Erfolge',lang:'Erfolge · Wirksamkeit',icon:'🏆',frage:'Wir schaffen regelmäßig etwas, das man in der Gemeinde sieht.',links:'Sichtbares fehlt noch',rechts:'Regelmäßig sichtbar',bruch:'Entweder es gibt keine erreichbaren Nahsiege – oder es gibt sie, aber niemand macht sie sichtbar. Unsichtbare Erfolge erzeugen kein Feuer.',impuls:'Was ist ein kleiner Erfolg, den wir in 8 Wochen schaffen können – und wie machen wir ihn danach auch sichtbar und feiern ihn?'},
+ {key:'feuer',feld:'feuer',kurz:'Feuer',lang:'Feuer · Energie',icon:'🔥',frage:'Ich habe echte Lust auf die nächsten zwei Jahre mit dieser Fraktion.',links:'Gerade eher müde',rechts:'Volles Feuer',bruch:'Die Energie ist raus. Das ist fast immer Folge, selten Ursache – schaut zuerst weiter oben in der Kette.',impuls:'Ehrlich im Raum: Was müsste passieren, damit du in zwei Jahren sagst: „Gut, dass ich dabei geblieben bin."?'}
+];
+var DEMO=[[9,5,4,4,3],[8,4,5,3,4],[8,4,3,3,3],[3,5,4,4,4],[2,3,4,3,3],[3,5,5,4,5]];
+
+var PAKETE={
+ klarheit:{name:'Innere Ausrichtung',kapitel:'Kapitel 1 & 4',diagnose:'Wenn der Check „Klarheit" als erstes schwaches Glied zeigt: Ihr seid aktiv, aber ohne geteilte Antwort auf das Wofür. Es fehlt die gemeinsame Richtung.',leitsatz:'Innere Klarheit ohne Struktur verpufft. Struktur ohne innere Klarheit verhärtet.',leitsatzKap:'Kapitel 1',ankommen:['Arbeiten wir gerade aus Klarheit oder aus Reaktion?','Haben wir ein klares inneres Bild von Zukunft?','Würden wir unsere Vision auch ohne Wahlkampf vertreten?'],kern:{t:'Das Vision-Bild',ol:['Stellt euch eure Gemeinde in 10 Jahren vor.','Beantwortet ruhig: Was ist anders als heute? Was spürt man sofort? Worauf sind Menschen stolz?','Formuliert das Bild in einfacher Sprache, nicht technisch.']},handlung:'Formuliert gemeinsam den einen Satz, für den eure Fraktion steht.',ws:{titel:'Innere Ausrichtung — in 90 Minuten',lead:'Für ein Team, dessen Check bei der Klarheit reißt. Ziel: aus vielem Betrieb eine gemeinsame, in einfacher Sprache sagbare Richtung machen — die auch ohne Wahlkampf trägt.',quellen:'Methoden aus: Kapitel 1 (Haltungs-Check) & Kapitel 4 (Vision-Bild, Sprachlinie)',ablauf:[['5 min','Rahmen','Der Check zeigt Klarheit als schwächstes Glied. Leitsatz setzen.'],['15 min','Standort','Die drei Ankommen-Fragen — ehrlich.'],['20 min','Haltungs-Check','Die eigene innere Ausrichtung sichtbar machen.'],['25 min','Vision-Bild','Ein gemeinsames Zukunftsbild entwickeln.'],['15 min','Sprachlinie','Kernbotschaft und drei Leitsätze ableiten.'],['10 min','Sicherung','Der eine Satz, für den ihr steht.']],phasen:[{h:'Phase 1 · Standort (15 min)',lead:'Jede:r für sich, dann in der Runde:',ul:['Arbeiten wir gerade aus Klarheit oder aus Reaktion?','Haben wir ein klares inneres Bild von Zukunft?','Würden wir unsere Vision auch ohne Wahlkampf vertreten?'],after:'Moderation: Streuung ist der Befund — gehen die Antworten weit auseinander, fehlt die gemeinsame Richtung.'},{h:'Phase 2 · Der Haltungs-Check (20 min)',methods:[{k:'Methode · Kapitel 1',t:'Bewusstsein vor Diskussion',pre:'Einzeln, ruhig, ein Satz pro Frage:',ol:['Was beschäftigt mich politisch gerade am meisten?','Welche Gefühle tauchen dabei auf?','Welche Gedanken wiederholen sich?','Helfen mir diese Gedanken, wirksam zu sein?','Welche Haltung will ich bewusst einnehmen?'],note:'Kein Diskussions-, sondern ein Bewusstseinsinstrument. Erst sammeln, dann behutsam teilen.'}]},{h:'Phase 3 · Das Vision-Bild (25 min)',methods:[{k:'Methode · Kapitel 4',t:'Ein gemeinsames Zukunftsbild',ol:['Stellt euch eure Gemeinde in 10 Jahren vor.','Beantwortet ohne Diskussion: Was ist anders als heute? Was spürt man sofort? Worauf sind Menschen stolz?','Formuliert das Bild in einfacher Sprache — nicht technisch.'],note:'Moderation: Bilder zulassen, nicht bewerten. Ziel ist ein spürbares, kein perfektes Bild.'}]},{h:'Phase 4 · Die Sprachlinie (15 min)',methods:[{k:'Methode · Kapitel 4',t:'Aus dem Bild wird Sprache',pre:'Leitet aus dem Vision-Bild ab:',ul:['1 zentrale Kernbotschaft','3 wiederkehrende Leitsätze'],note:'Sie beantwortet: Wofür stehen wir? Wie sprechen wir darüber? Was wiederholen wir bewusst?'}]},{h:'Phase 5 · Sicherung (10 min)',ul:['Einigt euch auf <b>den einen Satz</b>, für den eure Fraktion steht.','Wer trägt die Sprachlinie wohin — und ab wann?','Fixer Nachfass-Termin.']}]}},
+ ziele:{name:'Fokus',kapitel:'Kapitel 8 & 9',diagnose:'Wenn der Check „Ziele" als erstes schwaches Glied zeigt: Die Richtung ist da, aber nicht in klare, überprüfbare Ziele übersetzt. Es fehlt das, worum man sich organisieren kann.',leitsatz:'Fokus ist eine bewusste Entscheidung gegen Ablenkung.',leitsatzKap:'Kapitel 8',ankommen:['Woran arbeiten wir gerade wirklich?','Was könnten wir bewusst lassen?','Welche drei Dinge zählen jetzt?'],kern:{t:'Die Prioritäten-Matrix',ol:['Alle laufenden und geplanten Aktivitäten auflisten.','Jede bewerten nach: Wirkung für Menschen · Beitrag zur Vision · benötigte Ressourcen.','Zuordnen: <b>Kernpriorität</b> · <b>Begleitend</b> · <b>Derzeit nicht verfolgen</b>.'],note:'Nicht rechtfertigen. Nicht alles behalten. Mut zur Streichung.'},handlung:'Legt drei Ziele fest, die in 12 Monaten abhakbar sind.',ws:{titel:'Fokus — in 90 Minuten',lead:'Für ein Team, dessen Check bei den Zielen reißt. Ziel: aus vielem Betrieb wenige, gemeinsame, überprüfbare Schwerpunkte machen — und den ersten sofort in Bewegung bringen.',quellen:'Methoden aus: Kapitel 8 (Prioritäten-Matrix, Drei-Fokus-Regel) & Kapitel 9 (Entscheidungslandkarte, 48-Stunden-Regel)',ablauf:[['5 min','Rahmen','Der Check zeigt Ziele als schwächstes Glied. Leitsatz setzen.'],['15 min','Standort','Die drei Ankommen-Fragen.'],['25 min','Prioritäten-Matrix','Alles auf den Tisch, bewerten, zuordnen.'],['15 min','Drei-Fokus-Regel','Auf maximal drei Schwerpunkte reduzieren.'],['20 min','In die Umsetzung','Entscheidungslandkarte + 48-Stunden-Regel.'],['10 min','Sicherung','Drei abhakbare Ziele, Nachfass.']],phasen:[{h:'Phase 1 · Standort (15 min)',lead:'Jede:r für sich, dann in der Runde:',ul:['Woran arbeiten wir gerade wirklich?','Was könnten wir bewusst lassen?','Welche drei Dinge zählen jetzt?'],after:'Moderation: Noch nicht bewerten. Nur sichtbar machen, wie viel gleichzeitig läuft.'},{h:'Phase 2 · Die Prioritäten-Matrix (25 min)',methods:[{k:'Methode · Kapitel 8',t:'Klar entscheiden, was jetzt zählt',ol:['Listet <b>alle</b> laufenden und geplanten Aktivitäten.','Bewertet jede nach: Wirkung für Menschen · Beitrag zur Vision · benötigte Ressourcen.','Ordnet zu: <b>Kernpriorität</b> · <b>Begleitend</b> · <b>Derzeit nicht verfolgen</b>.'],note:'Wenn nichts in „Derzeit nicht verfolgen" landet, war es keine echte Priorisierung.'}]},{h:'Phase 3 · Die Drei-Fokus-Regel (15 min)',methods:[{k:'Methode · Kapitel 8',t:'Maximal drei Schwerpunkte',pre:'Aus den Kernprioritäten wählt das Team höchstens drei Schwerpunktprojekte. Alles andere wird bewusst:',ul:['vorbereitet','beobachtet','oder pausiert'],note:'Diese Regel schützt Motivation, Qualität und Teamgesundheit.'}]},{h:'Phase 4 · In die Umsetzung (20 min)',lead:'Nehmt den <b>ersten</b> Schwerpunkt und macht ihn konkret.',methods:[{k:'Methode · Kapitel 9',t:'Die Entscheidungslandkarte',ol:['Worum geht es genau?','Welche Entscheidung steht jetzt an?','Welche Optionen gibt es realistisch?','Was spricht dafür – was dagegen?','Welche Option trägt unsere Haltung am besten?'],note:'Festhalten: Entscheidung benennen · Zeitpunkt festlegen · Verantwortung klären.'},{k:'Methode · Kapitel 9',t:'Die 48-Stunden-Regel',ul:['Innerhalb von 48 Stunden wird der erste Umsetzungsschritt gesetzt.'],note:'Das verhindert Rückzug, Relativierung und erneute Grundsatzdiskussion. Umsetzung schafft Realität.'}]},{h:'Phase 5 · Sicherung (10 min)',ul:['Formuliert <b>drei Ziele, die in 12 Monaten abhakbar sind</b>.','Je Ziel: wer verantwortlich, bis wann?','Fixer Nachfass-Termin.']}]}},
+ struktur:{name:'Ordnung & Umsetzung',kapitel:'Kapitel 5 & 9',diagnose:'Wenn der Check „Struktur" als erstes schwaches Glied zeigt: Der Wille ist da, aber Dinge fallen durch. Alles hängt an ein, zwei Personen.',leitsatz:'Nicht entscheiden heißt, sich vom Druck entscheiden zu lassen.',leitsatzKap:'Kapitel 9',ankommen:['Sind unsere Rollen klar?','Tragen wenige zu viel?','Was ist der nächste machbare Schritt?'],kern:{t:'Die Rollenlandkarte',ol:['Listet alle Aufgaben, die regelmäßig anfallen.','Bündelt sie zu Rollen — nicht zu Personen.','Klärt pro Rolle: Wofür bin ich verantwortlich? Wo endet meine Verantwortung?','Erst dann ordnet ihr Personen zu.']},handlung:'Die eine liegengebliebene Aufgabe bekommt heute einen Namen und einen Termin.',ws:{titel:'Ordnung & Umsetzung — in 85 Minuten',lead:'Für ein Team, dessen Check bei der Struktur reißt. Ziel: Rollen klären, ohne Menschen festzulegen — und das erste Liegengebliebene sofort in Bewegung bringen.',quellen:'Methoden aus: Kapitel 5 (Rollenlandkarte, Mission Control) & Kapitel 9 (48-Stunden-Regel)',ablauf:[['5 min','Rahmen','Der Check zeigt Struktur als schwächstes Glied.'],['15 min','Standort','Die drei Ankommen-Fragen.'],['30 min','Rollenlandkarte','Aufgaben zu Rollen bündeln, Verantwortung klären.'],['20 min','Mission Control','Aufgaben, Zuständigkeiten, Zeiten sichtbar machen.'],['10 min','Erster Schritt','Die 48-Stunden-Regel.'],['5 min','Sicherung','Name, Termin, Nachfass.']],phasen:[{h:'Phase 1 · Standort (15 min)',lead:'Jede:r für sich, dann in der Runde:',ul:['Sind unsere Rollen klar?','Tragen wenige zu viel?','Was ist der nächste machbare Schritt?'],after:'Moderation: Ehrlich benennen, wo alles an denselben hängt — ohne Schuldzuweisung.'},{h:'Phase 2 · Die Rollenlandkarte (30 min)',methods:[{k:'Methode · Kapitel 5',t:'Klarheit schaffen, ohne Menschen festzulegen',ol:['Listet alle Aufgaben, die regelmäßig anfallen.','Bündelt sie zu Rollen — nicht zu Personen.','Klärt pro Rolle: Wofür bin ich verantwortlich? Wo endet meine Verantwortung?','Erst dann ordnet ihr Personen zu.'],note:'Rollen dürfen sich verändern. Erst die Rolle, dann der Mensch — sonst zementiert ihr die Überlast.'}]},{h:'Phase 3 · Mission Control aufsetzen (20 min)',methods:[{k:'Methode · Kapitel 5',t:'Struktur, die entlastet',pre:'Macht an einem einfachen Ort sichtbar:',ul:['Aufgaben','Zuständigkeiten','Zeitachsen','Fortschritte'],note:'Kein Kontrollinstrument, sondern ein Orientierungssystem.'}]},{h:'Phase 4 · Der erste Schritt (10 min)',methods:[{k:'Methode · Kapitel 9',t:'Die 48-Stunden-Regel',pre:'Nehmt die eine Aufgabe, die immer liegen bleibt.',ul:['Innerhalb von 48 Stunden wird der erste Umsetzungsschritt gesetzt.'],note:'Umsetzung schafft Realität.'}]},{h:'Phase 5 · Sicherung (5 min)',ul:['Die liegengebliebene Aufgabe bekommt <b>einen Namen und einen Termin</b>.','Fixer Nachfass-Termin.']}]}},
+ erfolge:{name:'Wirkung sichtbar machen',kapitel:'Kapitel 10 & 15',diagnose:'Wenn der Check „Erfolge" als erstes schwaches Glied zeigt: Entweder es gibt keine erreichbaren Nahsiege — oder es gibt sie, aber niemand macht sie sichtbar. Unsichtbare Erfolge erzeugen kein Feuer.',leitsatz:'Was wir nicht sichtbar machen, verliert an Bedeutung.',leitsatzKap:'Kapitel 10',ankommen:['Sehen wir Wirkung?','Wo müssen wir nachjustieren?','Was lernen wir gerade?'],kern:{t:'Der Wirkungs-Check',ol:['Was haben wir uns vorgenommen?','Was haben wir umgesetzt?','Was hat Wirkung gezeigt — was weniger?','Was lernen wir daraus?'],note:'Wertschätzend und sachlich — kein Tribunal, sondern ein Blick nach vorne.'},handlung:'Ein Nahsieg in 8 Wochen — plus, wie ihr ihn sichtbar macht und würdigt.',ws:{titel:'Wirkung sichtbar machen — in 80 Minuten',lead:'Für ein Team, dessen Check bei den Erfolgen reißt. Ziel: die eigene Wirkung sehen, würdigen und sichtbar machen — denn unsichtbare Erfolge erzeugen kein Feuer.',quellen:'Methoden aus: Kapitel 10 (Wirkungs-Check) & Kapitel 15 (Erfolgs- und Lernrückblick)',ablauf:[['5 min','Rahmen','Der Check zeigt Erfolge als schwächstes Glied.'],['15 min','Standort','Die drei Ankommen-Fragen.'],['25 min','Wirkungs-Check','Vornehmen, Umsetzen, Wirkung ehrlich prüfen.'],['20 min','Lernrückblick','Erfolg sichern und Lernen ermöglichen.'],['10 min','Sichtbar & würdigen','Wie machen wir Erfolge sichtbar?'],['5 min','Sicherung','Ein Nahsieg in 8 Wochen.']],phasen:[{h:'Phase 1 · Standort (15 min)',lead:'Jede:r für sich, dann in der Runde:',ul:['Sehen wir Wirkung?','Wo müssen wir nachjustieren?','Was lernen wir gerade?'],after:'Moderation: Oft gibt es Erfolge — sie werden nur nicht bemerkt. Genau das ist das Thema.'},{h:'Phase 2 · Der Wirkungs-Check (25 min)',methods:[{k:'Methode · Kapitel 10',t:'Regelmäßig ehrlich hinschauen',ol:['Was haben wir uns vorgenommen?','Was haben wir umgesetzt?','Was hat Wirkung gezeigt?','Was weniger?','Was lernen wir daraus?'],note:'Wertschätzend und sachlich — nicht als Abrechnung.'}]},{h:'Phase 3 · Der Erfolgs- und Lernrückblick (20 min)',methods:[{k:'Methode · Kapitel 15',t:'Erfolg sichern, Lernen ermöglichen',ol:['Was haben wir erreicht?','Was war überraschend?','Was hat gut funktioniert?','Was würden wir anders machen?','Was nehmen wir bewusst mit?'],note:'Hier werden die unsichtbaren Erfolge zum ersten Mal ausgesprochen.'}]},{h:'Phase 4 · Sichtbar machen & würdigen (10 min)',lead:'Der Kern dieses Fadens: Erfolge, die niemand sieht, erzeugen kein Feuer.',ul:['Welchen Erfolg der letzten Monate hat bisher niemand bemerkt?','Über welchen Kanal machen wir ihn sichtbar?','Wie würdigen wir ihn im Team?']},{h:'Phase 5 · Sicherung (5 min)',ul:['Legt <b>einen Nahsieg fest, den ihr in 8 Wochen schaffen könnt</b>.','Legt gleich fest, wie ihr ihn sichtbar macht und würdigt.','Fixer Nachfass-Termin.']}]}},
+ feuer:{name:'Kraft & Sinn',kapitel:'Kapitel 6 & 1',diagnose:'Wenn der Check „Feuer" als erstes schwaches Glied zeigt: Die Energie ist raus. Das ist fast immer Folge, selten Ursache — aber wenn es hier zuerst reißt, verdient die Kraft selbst Aufmerksamkeit.',leitsatz:'Motivation wächst dort, wo Sinn spürbar bleibt.',leitsatzKap:'Kapitel 6',ankommen:['Was motiviert uns wirklich?','Wo verlieren wir Energie?','Wodurch bleibt unsere Arbeit sinnvoll?'],kern:{t:'Der Motivations-Kompass',ol:['Was gibt mir aktuell Energie?','Was kostet mich besonders viel Kraft?','Wo erlebe ich Sinn in meiner Arbeit?','Wo funktioniere ich nur noch?','Was brauche ich, um motiviert zu bleiben?'],note:'Ehrlich und ohne Rechtfertigung — einzeln, dann behutsam teilen.'},handlung:'Jede:r nennt den einen Grund, aus dem er oder sie weitermacht.',ws:{titel:'Kraft & Sinn — in 80 Minuten',lead:'Für ein Team, dessen Feuer ausgeht. Ziel: ehrlich anschauen, wo Energie und Sinn verloren gehen — und benennen, was das Team wieder trägt.',quellen:'Methoden aus: Kapitel 6 (Motivations-Kompass, Energiebilanz) & Kapitel 1 (Haltungs-Check)',ablauf:[['5 min','Rahmen','Der Check zeigt Feuer als schwächstes Glied.'],['15 min','Standort','Die drei Ankommen-Fragen.'],['25 min','Motivations-Kompass','Motivation bewusst wahrnehmen.'],['20 min','Energiebilanz','Was stärkt, was schwächt uns als Gruppe?'],['5 min','Haltungs-Check','Zurück zur inneren Wurzel.'],['10 min','Sicherung','Der eine Grund weiterzumachen.']],phasen:[{h:'Phase 1 · Standort (15 min)',lead:'Jede:r für sich, dann in der Runde:',ul:['Was motiviert uns wirklich?','Wo verlieren wir Energie?','Wodurch bleibt unsere Arbeit sinnvoll?'],after:'Moderation: Erst das Schwere aussprechen lassen. Ein müdes Team wird erst ehrlich, wenn die Erschöpfung im Raum sein darf.'},{h:'Phase 2 · Der Motivations-Kompass (25 min)',methods:[{k:'Methode · Kapitel 6',t:'Motivation bewusst wahrnehmen',pre:'Einzeln, ehrlich, ohne Rechtfertigung:',ol:['Was gibt mir aktuell Energie?','Was kostet mich besonders viel Kraft?','Wo erlebe ich Sinn in meiner Arbeit?','Wo funktioniere ich nur noch?','Was brauche ich, um motiviert zu bleiben?']}]},{h:'Phase 3 · Energiebilanz im Team (20 min)',methods:[{k:'Methode · Kapitel 6',t:'Nachhaltigkeit statt Gleichverteilung',ul:['Was stärkt uns als Gruppe?','Was schwächt uns aktuell?','Wo geben wenige sehr viel?','Wo können wir entlasten?'],note:'Ziel ist nicht Gleichverteilung, sondern Nachhaltigkeit.'}]},{h:'Phase 4 · Der Haltungs-Check (5 min)',methods:[{k:'Methode · Kapitel 1',t:'Zurück zur Wurzel',pre:'Kurz und still, ein Satz pro Frage:',ul:['Welche Gedanken wiederholen sich gerade?','Helfen sie mir, wirksam zu sein?','Welche Haltung will ich bewusst einnehmen?']}]},{h:'Phase 5 · Sicherung (10 min)',ul:['<b>Jede:r nennt den einen Grund</b>, aus dem er oder sie weitermacht.','Was ändern wir konkret, um kraftvoll zu bleiben?','Fixer Nachfass-Termin.']}]}},
+ fuehrung:{name:'Führung',kapitel:'Kapitel 14 & 1',diagnose:'Sonderfall: Die Kette oben trägt — Klarheit, Ziele, Struktur, Erfolge stehen im Grünen — und trotzdem ist nur das Feuer aus. Das deutet selten auf Struktur, öfter auf Führung, Anerkennung oder Erschöpfung an der Spitze.',leitsatz:'Gute Führung entsteht dort, wo innere Klarheit wichtiger ist als äußere Perfektion.',leitsatzKap:'Kapitel 14',ankommen:['Wie stimmig ist meine Rolle aktuell?','Wo führe ich klar – wo unsicher?','Was würde mir mehr innere Ruhe geben?'],kern:{t:'Der Rollen-Kompass',ol:['Welche Rolle habe ich formal?','Welche Rolle erwarten andere von mir?','Welche Rolle möchte ich bewusst einnehmen?','Wo überschneidet sich das – wo nicht?','Was bedeutet das für mein Verhalten?'],note:'Einzelarbeit oder Coaching — hilft, Überforderung zu vermeiden und Erwartungen zu klären.'},handlung:'Ein ehrliches Gespräch über die Last an der Spitze, bevor Struktur draufgesetzt wird.',ws:{titel:'Führung — in 75 Minuten',lead:'Für die Person(en) an der Spitze, wenn die Kette trägt, aber das Feuer fehlt. Kein Team-Workshop, sondern Einzel- oder Kleingruppenarbeit.',quellen:'Methoden aus: Kapitel 14 (Rollen-Kompass, Präsenz durch Entscheidung) & Kapitel 1 (Haltungs-Check)',ablauf:[['5 min','Rahmen','Sonderfall: Kette grün, Feuer aus. Der Blick geht nach oben.'],['25 min','Rollen-Kompass','Klarheit über eigene Rolle und Wirkung.'],['20 min','Präsenz durch Entscheidung','Wo braucht es mich wirklich?'],['15 min','Haltungs-Check','Die eigene Haltung prüfen.'],['10 min','Sicherung','Ein konkreter Entlastungsschritt.']],phasen:[{h:'Phase 1 · Der Rollen-Kompass (25 min)',methods:[{k:'Methode · Kapitel 14',t:'Klarheit über eigene Rolle und Wirkung',pre:'Einzelarbeit oder im Coaching:',ol:['Welche Rolle habe ich formal?','Welche Rolle erwarten andere von mir?','Welche Rolle möchte ich bewusst einnehmen?','Wo überschneidet sich das – wo nicht?','Was bedeutet das für mein Verhalten?'],note:'Hilft, Überforderung zu vermeiden und Erwartungen zu klären.'}]},{h:'Phase 2 · Präsenz durch Entscheidung (20 min)',methods:[{k:'Methode · Kapitel 14',t:'Führung ist gezielte Intervention',pre:'Fragen zur Selbstführung:',ul:['Wo braucht es meine Präsenz wirklich?','Wo darf ich Verantwortung abgeben?','Wo wirkt mein Schweigen stärker als mein Wort?'],note:'Führung zeigt sich nicht im Dauerhandeln, sondern in gezielter Intervention. Oft ist Abgeben der stärkere Zug.'}]},{h:'Phase 3 · Der Haltungs-Check (15 min)',methods:[{k:'Methode · Kapitel 1',t:'Die eigene Haltung',pre:'Ruhig, ein Satz pro Frage:',ol:['Was beschäftigt mich politisch gerade am meisten?','Welche Gefühle tauchen dabei auf?','Helfen mir meine wiederkehrenden Gedanken, wirksam zu sein?','Welche Haltung will ich bewusst einnehmen?']}]},{h:'Phase 4 · Sicherung (10 min)',ul:['Benenne <b>einen konkreten Entlastungsschritt</b> — etwas, das du abgibst oder bewusst lässt.','Führe das ehrliche Gespräch über die Last an der Spitze, bevor neue Struktur draufkommt.','Fixer Termin, um nachzuschauen.']}]}}
+};
+var REIHENFOLGE=['klarheit','ziele','struktur','erfolge','feuer','fuehrung'];
+
+var view='intro',personen=[],entwurf=[5,5,5,5,5],paketKey=null;
+var sessionCode=null,channel=null,pollTimer=null,connState='wait';
+
+var app=document.getElementById('app');
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function set(v){view=v;render();window.scrollTo(0,0);}
+function demo(){personen=DEMO.slice();set('auswertung');}
+function reset(){personen=[];entwurf=[5,5,5,5,5];paketKey=null;set('intro');}
+function upd(i,v){entwurf[i]=+v;var el=document.getElementById('v'+i);if(el)el.textContent=v;}
+function addPerson(){personen.push(entwurf.slice());entwurf=[5,5,5,5,5];render();}
+function openPaket(k){paketKey=k;set('paket');}
+function view0(){return personen.length?'auswertung':'intro';}
+
+function auswerten(){
+  var n=personen.length;
+  var stats=DIM.map(function(d,i){
+    var w=personen.map(function(p){return p[i];});
+    var m=w.reduce(function(a,b){return a+b;},0)/n;
+    var sd=Math.sqrt(w.reduce(function(a,b){return a+(b-m)*(b-m);},0)/n);
+    var band=m<ROT_UNTER?'rot':(m<GRUEN_AB?'gelb':'gruen');
+    return Object.assign({},d,{schnitt:Math.round(m*10)/10,sd:Math.round(sd*10)/10,band:band,uneinig:(n>=3&&sd>=STREUUNG_SD)});
+  });
+  var erstesRot=stats.find(function(s){return s.band==='rot';})||null;
+  var erstes=erstesRot||stats.find(function(s){return s.band==='gelb';})||null;
+  var nurFeuer=!!(erstes&&erstes.key==='feuer'&&stats.slice(0,4).every(function(s){return s.band==='gruen';}));
+  return {stats:stats,erstes:erstes,erstesRot:erstesRot,nurFeuer:nurFeuer};
+}
+function paketKeyFuer(e){ if(!e||!e.erstes)return null; return e.nurFeuer?'fuehrung':e.erstes.key; }
+
+function radarSVG(stats){
+  var cx=150,cy=158,R=104;
+  function ang(i){return (-90+i*72)*Math.PI/180;}
+  function pt(i,v){return [cx+Math.cos(ang(i))*R*(v/10), cy+Math.sin(ang(i))*R*(v/10)];}
+  function poly(v){return stats.map(function(s,i){var p=pt(i,typeof v==='number'?v:s.schnitt);return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');}
+  var g='';
+  [2,4,6,8,10].forEach(function(r){g+='<polygon points="'+stats.map(function(s,i){var p=pt(i,r);return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'" fill="none" stroke="#e0e0e0" stroke-width="1"/>';});
+  stats.forEach(function(s,i){var p=pt(i,10);g+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="#e0e0e0" stroke-width="1"/>';});
+  g+='<polygon points="'+poly(5)+'" fill="none" stroke="#9aa0a6" stroke-width="1.4" stroke-dasharray="4 4"/>';
+  g+='<polygon points="'+poly()+'" fill="#9E0C16" fill-opacity="0.32" stroke="#9E0C16" stroke-width="2.4"/>';
+  stats.forEach(function(s,i){var p=pt(i,11.9),x=p[0],a=(Math.abs(x-cx)<12)?'middle':(x>cx?'start':'end');g+='<text x="'+x.toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="'+a+'" font-size="12.5" font-weight="700" fill="#133358">'+s.kurz+'</text>';});
+  return '<svg viewBox="0 0 300 300" width="100%" style="max-width:340px;display:block;margin:0 auto">'+g+'</svg>';
+}
+
+function render(){
+  if(view==='teilnahme')return renderTeilnahme();
+  if(view==='danke')return renderDanke();
+  if(view==='intro')return renderIntro();
+  if(view==='erfassen')return renderErfassen();
+  if(view==='live')return renderLive();
+  if(view==='auswertung')return renderAuswertung();
+  if(view==='paket')return renderPaket();
+  if(view==='gesamt')return renderGesamt();
+}
+
+function renderIntro(){
+  app.innerHTML='<div class="card">'+
+    '<p style="font-size:16px">Fünf Glieder greifen ineinander: <b style="color:var(--blau)">Klarheit → Ziele → Struktur → Erfolge → Feuer.</b> '+
+    'Reißt eines, zieht es alles danach mit hinunter. Dieser Check sucht das <b>erste gerissene Glied</b> – und reicht euch die passende Methode aus dem Buch dazu.</p>'+
+    '<div class="box"><b>Vor dem Check das Feuer öffnen.</b> Erst die ehrliche Frage in den Raum – „Wie geht\'s euch mit der Fraktion gerade?" – dann die fünf Regler.</div>'+
+    '<button class="btn rot" onclick="startSession()">▶ Live-Session starten (Beamer)</button>'+
+    '<div style="margin-top:4px">'+
+    '<button class="btn" onclick="demo()">Demo ansehen</button>'+
+    '<button class="btn ghost" onclick="set(\'erfassen\')">Zahlen von Hand erfassen</button>'+
+    '<button class="btn ghost" onclick="set(\'gesamt\')">Alle Fäden ansehen</button></div>'+
+  '</div>';
+}
+
+// ── Zeile aus Supabase → [k,z,s,e,f] ──
+function mapRow(r){return [r.klarheit,r.ziele,r.struktur,r.erfolge,r.feuer];}
+function randomCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<4;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s;}
+
+function stopSession(){
+  if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+  if(channel&&sb){try{sb.removeChannel(channel);}catch(e){}}
+  channel=null;sessionCode=null;personen=[];set('intro');
+}
+
+function startSession(){
+  if(!sb){ app.innerHTML='<div class="card"><p style="color:var(--rot)"><b>Keine Verbindung zur Datenbank möglich.</b></p><p>Die Live-Funktion braucht eine Internetverbindung. Du kannst solange die Zahlen von Hand erfassen.</p><button class="btn" onclick="set(\'erfassen\')">Zahlen von Hand erfassen</button><button class="btn ghost" onclick="set(\'intro\')">Zurück</button></div>'; return; }
+  sessionCode=randomCode();
+  personen=[];
+  connState='wait';
+  view='live';
+  renderLive();
+  // Live-Verbindung: Realtime + Poll-Fallback
+  try{
+    channel=sb.channel('kc-'+sessionCode)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'votes',filter:'session_code=eq.'+sessionCode},function(p){ personen.push(mapRow(p.new)); updateLive(); })
+      .subscribe(function(st){ if(st==='SUBSCRIBED'){connState='ok';} updateStatus(); });
+  }catch(e){ channel=null; }
+  ladeStimmen();
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(ladeStimmen,3500);
+}
+
+function ladeStimmen(){
+  if(!sb||!sessionCode)return;
+  sb.from('votes').select('klarheit,ziele,struktur,erfolge,feuer').eq('session_code',sessionCode).then(function(res){
+    if(res.error){ connState='err'; updateStatus(); return; }
+    connState='ok';
+    personen=(res.data||[]).map(mapRow);
+    updateLive();
+  },function(){ connState='err'; updateStatus(); });
+}
+
+function renderLive(){
+  var ziel=BASE+'#t-'+sessionCode;
+  app.innerHTML=
+    '<div class="card" style="text-align:center">'+
+      '<p class="label" style="color:var(--rot)">LIVE-SESSION · AM BEAMER ZEIGEN</p>'+
+      '<div class="qrwrap">'+
+        '<div id="qrbox"></div>'+
+        '<p style="margin:0;font-size:15px;color:#333">Scannt den Code – jede:r stimmt anonym am eigenen Handy ab.</p>'+
+        '<div><span style="font-size:13px;color:var(--grau)">Fraktions-Code</span><br><span class="codebig">'+esc(sessionCode)+'</span></div>'+
+        '<div id="statusline"></div>'+
+      '</div>'+
+      '<div style="margin-top:14px"><button class="btn ghost" onclick="stopSession()">Session beenden</button></div>'+
+    '</div>'+
+    '<div id="liveresults"></div>';
+  // QR einmalig zeichnen
+  try{ var b=document.getElementById('qrbox'); b.innerHTML=''; new QRCode(b,{text:ziel,width:210,height:210,colorDark:'#133358',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); }catch(e){}
+  updateStatus();
+  updateLive();
+}
+
+function updateStatus(){
+  var el=document.getElementById('statusline'); if(!el)return;
+  if(connState==='ok') el.innerHTML='<span class="status ok"><span class="dot"></span>mit Datenbank verbunden</span>';
+  else if(connState==='err') el.innerHTML='<span class="status err"><span class="dot"></span>keine Verbindung – prüfe das Internet</span>';
+  else el.innerHTML='<span class="status wait"><span class="dot"></span>verbinde …</span>';
+}
+
+function updateLive(){
+  var box=document.getElementById('liveresults'); if(!box)return;
+  if(!personen.length){
+    box.innerHTML='<div class="card" style="text-align:center;color:var(--grau)"><p style="margin:0">Warte auf die erste Stimme … sobald jemand absendet, baut sich die Auswertung hier live auf.</p></div>';
+    return;
+  }
+  box.innerHTML=auswertungHTML(true);
+}
+
+function renderErfassen(){
+  var s=DIM.map(function(d,i){return '<div class="rangewrap"><div class="frage">'+d.icon+' '+esc(d.frage)+'</div>'+
+    '<input type="range" min="0" max="10" value="'+entwurf[i]+'" oninput="upd('+i+',this.value)"><div class="ends"><span>0 · '+esc(d.links)+'</span><span class="val" id="v'+i+'">'+entwurf[i]+'</span><span>'+esc(d.rechts)+' · 10</span></div></div>';}).join('');
+  app.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">'+
+    '<h2 style="font-size:19px;color:var(--blau);margin:0">Person eintragen</h2><span class="pill">'+personen.length+' erfasst</span></div>'+s+
+    '<button class="btn rot" onclick="addPerson()">Person hinzufügen</button><button class="btn" onclick="set(\'auswertung\')">Zur Auswertung ('+personen.length+')</button>'+
+    '<button class="btn ghost" onclick="reset()">Zurücksetzen</button>'+
+    '<p style="font-size:13px;color:var(--grau);margin-top:14px">Tipp: Jede:r nennt fünf Zahlen (oder du überträgst die Klebepunkte vom Flipchart).</p></div>';
+}
+
+// ── Teilnehmer-Modus (per QR geöffnet) ──
+function renderTeilnahme(){
+  var s=DIM.map(function(d,i){return '<div class="rangewrap"><div class="frage">'+d.icon+' '+esc(d.frage)+'</div>'+
+    '<input type="range" min="0" max="10" value="'+entwurf[i]+'" oninput="upd('+i+',this.value)"><div class="ends"><span>0 · '+esc(d.links)+'</span><span class="val" id="v'+i+'">'+entwurf[i]+'</span><span>'+esc(d.rechts)+' · 10</span></div></div>';}).join('');
+  app.innerHTML='<div class="card">'+
+    '<p class="label" style="color:var(--rot)">ANONYME ABSTIMMUNG · FRAKTION '+esc(sessionCode)+'</p>'+
+    '<p style="font-size:14.5px;color:#333;margin:0 0 18px">Schieb bei jeder Aussage dorthin, wo ihr gerade steht. Niemand sieht, wie du einzeln antwortest.</p>'+
+    s+
+    '<button class="btn rot" id="sendbtn" onclick="sendeStimme()">Absenden</button>'+
+    '<div id="sendmsg" style="margin-top:10px"></div></div>';
+}
+function sendeStimme(){
+  var btn=document.getElementById('sendbtn'); var msg=document.getElementById('sendmsg');
+  if(!sb){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Keine Verbindung. Bitte Internet prüfen und nochmal.</span>'; return; }
+  if(btn){btn.disabled=true;btn.textContent='sende …';}
+  var row={session_code:sessionCode,klarheit:entwurf[0],ziele:entwurf[1],struktur:entwurf[2],erfolge:entwurf[3],feuer:entwurf[4]};
+  sb.from('votes').insert(row).then(function(res){
+    if(res.error){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Konnte nicht senden: '+esc(res.error.message||'Fehler')+'. Nochmal versuchen.</span>'; if(btn){btn.disabled=false;btn.textContent='Absenden';} return; }
+    set('danke');
+  },function(err){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Konnte nicht senden. Internet prüfen und nochmal.</span>'; if(btn){btn.disabled=false;btn.textContent='Absenden';} });
+}
+function renderDanke(){
+  app.innerHTML='<div class="card" style="text-align:center">'+
+    '<div style="font-size:44px">🙏</div>'+
+    '<h2 style="color:var(--blau);margin:6px 0">Danke – deine Stimme zählt.</h2>'+
+    '<p style="color:#333;margin:0">Eure Auswertung erscheint vorne am Bildschirm, sobald alle abgestimmt haben.</p></div>';
+}
+
+// ── Auswertung (geteilt von Live & Hand-Erfassung) ──
+function auswertungHTML(live){
+  var e=auswerten(),head;
+  var zeile=personen.length+(live?' Stimmen · live':' Stimmen');
+  if(e.erstes){
+    var body=e.nurFeuer?'Die Kette oben trägt – Klarheit, Ziele, Struktur, Erfolge stehen im Grünen. Trotzdem ist das Feuer aus. Das deutet selten auf Struktur, öfter auf Führung, Anerkennung oder persönliche Erschöpfung. Genau hinschauen: Ist die Spitze selbst kalt geworden?':e.erstes.bruch;
+    var extra=(!e.erstesRot&&!e.nurFeuer)?'<p style="font-size:13.5px;opacity:.82;margin:10px 0 0">Noch ist nichts gerissen – aber dieses Glied trägt noch nicht sicher. Der beste Moment, um anzusetzen, bevor es kippt.</p>':'';
+    head='<div class="diag"><p class="eyebrow">'+zeile+' · '+(e.erstesRot?'Erstes gerissenes Glied':'Hier wackelt es zuerst')+'</p><h2>'+e.erstes.icon+' '+esc(e.erstes.lang)+'</h2><p style="margin:0;opacity:.95">'+esc(body)+'</p>'+extra+'</div>';
+  } else head='<div class="diag"><p class="eyebrow">'+zeile+' · Auswertung</p><h2>Die Kette hält.</h2><p style="margin:0;opacity:.95">Alle Glieder liegen im Grünen. Nehmt den niedrigsten Wert als Feinjustierung – und sichert mit Struktur, was ihr euch erarbeitet habt.</p></div>';
+  var radar='<div class="card">'+radarSVG(e.stats)+'<p style="text-align:center;font-size:12px;color:var(--grau);margin:6px 0 0">Rote Fläche = Team · gestrichelt = Warnlinie (5)</p></div>';
+  var karten='<div>'+e.stats.map(function(s){var f=BAND_FARBE[s.band];return '<div class="glied" style="border-left:5px solid '+f+'"><div class="top"><span class="nm">'+s.icon+' '+esc(s.lang)+'</span><span class="sc" style="color:'+f+'">'+s.schnitt+'<span style="font-size:12px;color:var(--grau)"> /10</span></span></div>'+(s.uneinig?'<p class="warn">⚠ Team gespalten (Streuung '+s.sd+') – der Schnitt verdeckt hier zwei Lager. Eigenes Gesprächsthema.</p>':'')+'</div>';}).join('')+'</div>';
+  var start=(e.erstes&&!e.nurFeuer)?'<div class="card" style="border-top:4px solid var(--rot)"><p class="label" style="color:var(--rot)">STARTPUNKT HEUTE</p><p style="font-size:16.5px;color:var(--blau);font-weight:600;margin:0">'+esc(e.erstes.impuls)+'</p></div>':'';
+  var pk=paketKeyFuer(e),paket='';
+  if(pk){var P=PAKETE[pk];paket='<div class="card" style="border-top:4px solid var(--blau)"><p class="label" style="color:var(--rot)">EUER METHODEN-PAKET</p>'+
+    '<p style="font-size:19px;color:var(--blau);font-weight:800;margin:2px 0 2px">'+esc(P.name)+'</p>'+
+    '<p style="font-size:13px;color:var(--grau);margin:0 0 12px">Aus „Die Kunst des politischen Erfolgs" · '+esc(P.kapitel)+' — Methoden-Blatt + Mini-Workshop</p>'+
+    '<button class="btn rot" onclick="openPaket(\''+pk+'\')">Methoden-Paket öffnen →</button><button class="btn ghost" onclick="set(\'gesamt\')">Alle Fäden</button></div>';}
+  return head+radar+karten+start+paket;
+}
+
+function renderAuswertung(){
+  if(!personen.length){app.innerHTML='<div class="card" style="text-align:center"><p>Noch keine Daten erfasst.</p><button class="btn rot" onclick="demo()">Demo laden</button><button class="btn" onclick="set(\'erfassen\')">Daten erfassen</button></div>';return;}
+  var footer='<div class="box" style="border-left:none"><b style="color:var(--blau)">Reihenfolge der Intervention:</b> erst das Feuer benennen · dann ein greifbarer erster Erfolg · dann Klarheit &amp; Ziele · dann Struktur, um das Gewonnene zu halten · Vision zuletzt.</div>'+
+    '<button class="btn" onclick="set(\'erfassen\')">Weitere Person</button><button class="btn ghost" onclick="reset()">Neu starten</button>';
+  app.innerHTML=auswertungHTML(false)+footer;
+}
+
+function ulH(a){return '<ul>'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>';}
+function olH(a){return '<ol>'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';}
+function mcard(m){var b=m.ol?olH(m.ol):(m.ul?ulH(m.ul):'');return '<div class="mcard"><p class="k">'+m.k+'</p><p class="t">'+m.t+'</p>'+(m.pre?'<p style="margin:0 0 6px">'+m.pre+'</p>':'')+b+(m.note?'<p style="margin:6px 0 0">'+m.note+'</p>':'')+'</div>';}
+function phaseH(p){var h='<h3>'+p.h+'</h3>';if(p.lead)h+='<p class="lead">'+p.lead+'</p>';if(p.ul)h+=ulH(p.ul);if(p.methods)h+=p.methods.map(mcard).join('');if(p.after)h+='<p class="lead">'+p.after+'</p>';return h;}
+function paketHTML(key){var P=PAKETE[key];
+  var blatt='<div class="sheet"><p class="eyebrow">KREISLAUF-CHECK · ROTER FADEN</p><h2 class="title">'+P.name+'</h2>'+
+    '<p class="lead">'+P.diagnose+'</p><div class="leitsatz">„'+P.leitsatz+'"<small>Die Kunst des politischen Erfolgs · '+P.leitsatzKap+'</small></div>'+
+    '<h4>Die drei Fragen zum Ankommen</h4>'+ulH(P.ankommen)+
+    '<h4>Die Kern-Methode in Kurzform: '+P.kern.t+'</h4>'+(P.kern.ol?olH(P.kern.ol):ulH(P.kern.ul))+(P.kern.note?'<p class="lead">'+P.kern.note+'</p>':'')+
+    '<div class="handlung"><b>Abschluss – eine Handlung:</b> '+P.handlung+'</div>'+
+    '<p class="srcfoot">IMPULSGEBER · Methoden-Blatt „'+P.name+'" · Grundlage: Die Kunst des politischen Erfolgs, '+P.kapitel+'</p></div>';
+  var rows=P.ws.ablauf.map(function(r){return '<tr><td class="time">'+r[0]+'</td><td class="ph">'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('');
+  var ws='<div class="sheet"><p class="eyebrow">VERTIEFUNG · MINI-WORKSHOP</p><h2 class="title">'+P.ws.titel+'</h2>'+
+    '<p class="lead">'+P.ws.lead+'</p><div class="leitsatz">„'+P.leitsatz+'"</div>'+
+    '<h3>Der Ablauf im Überblick</h3><div class="tblwrap"><table class="abl"><tr><th>Zeit</th><th>Phase</th><th>Worum es geht</th></tr>'+rows+'</table></div>'+
+    P.ws.phasen.map(phaseH).join('')+
+    '<p class="srcfoot">IMPULSGEBER · Mini-Workshop „'+P.name+'" · '+P.ws.quellen+'</p></div>';
+  return blatt+ws;
+}
+function renderPaket(){
+  app.innerHTML='<div class="nav"><button class="btn ghost" onclick="zurueckVonPaket()">‹ Zurück</button><button class="btn ghost" onclick="set(\'gesamt\')">Alle Fäden</button></div>'+paketHTML(paketKey);
+}
+function zurueckVonPaket(){ if(sessionCode){view='live';renderLive();window.scrollTo(0,0);} else set('auswertung'); }
+function renderGesamt(){
+  var intro='<div class="nav"><button class="btn ghost" onclick="zurueckVonGesamt()">‹ Zurück</button></div>'+
+    '<div class="sheet"><p class="eyebrow">KLAUSUR-KOMPASS</p><h2 class="title">Die fünf Fäden</h2>'+
+    '<p class="lead">Zu jedem Glied des Kreislaufs gehört ein Faden ins Buch — mit Methoden-Blatt und Mini-Workshop. Der Kreislauf-Check zeigt, wo ihr einsteigt; hier liegen alle Wege beisammen.</p>'+
+    '<ul>'+REIHENFOLGE.map(function(k){return '<li><b>'+PAKETE[k].name+'</b> · '+PAKETE[k].kapitel+'</li>';}).join('')+'</ul>'+
+    '<p class="srcfoot">IMPULSGEBER Politikberatung · Grundlage: Die Kunst des politischen Erfolgs</p></div>';
+  app.innerHTML=intro+REIHENFOLGE.map(function(k){return paketHTML(k);}).join('');
+}
+function zurueckVonGesamt(){ if(sessionCode){view='live';renderLive();window.scrollTo(0,0);} else set(view0()); }
+
+// ── Start: Teilnehmer-Modus per Hash erkennen ──
+(function(){
+  var h=location.hash||'';
+  var m=h.match(/^#t-([A-Z0-9]{4})$/i);
+  if(m){ sessionCode=m[1].toUpperCase(); view='teilnahme'; }
+  render();
+})();
+</script>
+</body>
+</html>
