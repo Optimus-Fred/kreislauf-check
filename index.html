@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Kreislauf-Check · Klausur-Kompass</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root{
@@ -91,8 +90,16 @@
 // ═══ Supabase-Zugang (publishable key – darf öffentlich im Code stehen) ═══
 var SUPA_URL="https://hovnbbialxnitfmuddxg.supabase.co";
 var SUPA_KEY="sb_publishable_fr1vIHk4ufUQv2zRtBBFpA_dX-W9uBN";
-var sb=null;
-try{ if(window.supabase&&window.supabase.createClient){ sb=window.supabase.createClient(SUPA_URL,SUPA_KEY); } }catch(e){ sb=null; }
+var HDR={'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY};
+var lastErr='';
+function dbSelect(code){
+  return fetch(SUPA_URL+'/rest/v1/votes?select=klarheit,ziele,struktur,erfolge,feuer&session_code=eq.'+encodeURIComponent(code),{headers:HDR})
+    .then(function(r){ if(!r.ok){ return r.text().then(function(t){ throw new Error('HTTP '+r.status+' · '+t.slice(0,140)); }); } return r.json(); });
+}
+function dbInsert(row){
+  return fetch(SUPA_URL+'/rest/v1/votes',{method:'POST',headers:Object.assign({'Content-Type':'application/json','Prefer':'return=minimal'},HDR),body:JSON.stringify(row)})
+    .then(function(r){ if(!r.ok){ return r.text().then(function(t){ throw new Error('HTTP '+r.status+' · '+t.slice(0,160)); }); } return true; });
+}
 
 var BASE=location.origin+location.pathname;
 
@@ -119,7 +126,7 @@ var PAKETE={
 var REIHENFOLGE=['klarheit','ziele','struktur','erfolge','feuer','fuehrung'];
 
 var view='intro',personen=[],entwurf=[5,5,5,5,5],paketKey=null;
-var sessionCode=null,channel=null,pollTimer=null,connState='wait';
+var sessionCode=null,pollTimer=null,connState='wait';
 
 var app=document.getElementById('app');
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -191,36 +198,27 @@ function randomCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;
 
 function stopSession(){
   if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
-  if(channel&&sb){try{sb.removeChannel(channel);}catch(e){}}
-  channel=null;sessionCode=null;personen=[];set('intro');
+  sessionCode=null;personen=[];set('intro');
 }
 
 function startSession(){
-  if(!sb){ app.innerHTML='<div class="card"><p style="color:var(--rot)"><b>Keine Verbindung zur Datenbank möglich.</b></p><p>Die Live-Funktion braucht eine Internetverbindung. Du kannst solange die Zahlen von Hand erfassen.</p><button class="btn" onclick="set(\'erfassen\')">Zahlen von Hand erfassen</button><button class="btn ghost" onclick="set(\'intro\')">Zurück</button></div>'; return; }
   sessionCode=randomCode();
   personen=[];
-  connState='wait';
+  connState='wait';lastErr='';
   view='live';
   renderLive();
-  // Live-Verbindung: Realtime + Poll-Fallback
-  try{
-    channel=sb.channel('kc-'+sessionCode)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'votes',filter:'session_code=eq.'+sessionCode},function(p){ personen.push(mapRow(p.new)); updateLive(); })
-      .subscribe(function(st){ if(st==='SUBSCRIBED'){connState='ok';} updateStatus(); });
-  }catch(e){ channel=null; }
   ladeStimmen();
   if(pollTimer)clearInterval(pollTimer);
-  pollTimer=setInterval(ladeStimmen,3500);
+  pollTimer=setInterval(ladeStimmen,3000);
 }
 
 function ladeStimmen(){
-  if(!sb||!sessionCode)return;
-  sb.from('votes').select('klarheit,ziele,struktur,erfolge,feuer').eq('session_code',sessionCode).then(function(res){
-    if(res.error){ connState='err'; updateStatus(); return; }
-    connState='ok';
-    personen=(res.data||[]).map(mapRow);
-    updateLive();
-  },function(){ connState='err'; updateStatus(); });
+  if(!sessionCode)return;
+  dbSelect(sessionCode).then(function(data){
+    connState='ok';lastErr='';
+    personen=(data||[]).map(mapRow);
+    updateStatus(); updateLive();
+  },function(err){ connState='err'; lastErr=(err&&err.message)||'unbekannter Fehler'; updateStatus(); });
 }
 
 function renderLive(){
@@ -246,7 +244,7 @@ function renderLive(){
 function updateStatus(){
   var el=document.getElementById('statusline'); if(!el)return;
   if(connState==='ok') el.innerHTML='<span class="status ok"><span class="dot"></span>mit Datenbank verbunden</span>';
-  else if(connState==='err') el.innerHTML='<span class="status err"><span class="dot"></span>keine Verbindung – prüfe das Internet</span>';
+  else if(connState==='err') el.innerHTML='<span class="status err"><span class="dot"></span>keine Verbindung</span>'+(lastErr?'<div style="font-size:11px;color:var(--grau);margin-top:6px;word-break:break-word">'+esc(lastErr)+'</div>':'');
   else el.innerHTML='<span class="status wait"><span class="dot"></span>verbinde …</span>';
 }
 
@@ -282,13 +280,10 @@ function renderTeilnahme(){
 }
 function sendeStimme(){
   var btn=document.getElementById('sendbtn'); var msg=document.getElementById('sendmsg');
-  if(!sb){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Keine Verbindung. Bitte Internet prüfen und nochmal.</span>'; return; }
   if(btn){btn.disabled=true;btn.textContent='sende …';}
   var row={session_code:sessionCode,klarheit:entwurf[0],ziele:entwurf[1],struktur:entwurf[2],erfolge:entwurf[3],feuer:entwurf[4]};
-  sb.from('votes').insert(row).then(function(res){
-    if(res.error){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Konnte nicht senden: '+esc(res.error.message||'Fehler')+'. Nochmal versuchen.</span>'; if(btn){btn.disabled=false;btn.textContent='Absenden';} return; }
-    set('danke');
-  },function(err){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Konnte nicht senden. Internet prüfen und nochmal.</span>'; if(btn){btn.disabled=false;btn.textContent='Absenden';} });
+  dbInsert(row).then(function(){ set('danke'); },
+    function(err){ if(msg)msg.innerHTML='<span style="color:var(--rot)">Konnte nicht senden: '+esc((err&&err.message)||'Fehler')+'</span>'; if(btn){btn.disabled=false;btn.textContent='Absenden';} });
 }
 function renderDanke(){
   app.innerHTML='<div class="card" style="text-align:center">'+
